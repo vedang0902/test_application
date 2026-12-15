@@ -1,0 +1,79 @@
+global:
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: '${ALERT_EMAIL_FROM}'
+  smtp_auth_username: '${ALERT_EMAIL_FROM}'
+  smtp_auth_password: '${GMAIL_APP_PASSWORD}'
+  smtp_require_tls: true
+  resolve_timeout: 5m
+
+route:
+  group_by: ['alertname', 'service', 'severity']
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 1h
+  receiver: 'default'
+
+  routes:
+    # Bug-specific alerts → n8n webhook for autonomous resolution (checked FIRST)
+    - match_re:
+        bug: '.+'
+      receiver: 'n8n-autonomous-resolver'
+      group_wait: 5s
+      group_interval: 15s
+      repeat_interval: 30m
+      continue: true
+
+    # Critical alerts → notification + n8n webhook
+    - match:
+        severity: critical
+      receiver: 'critical-channel'
+      group_wait: 5s
+      repeat_interval: 15m
+
+    # Warning alerts → email only
+    - match:
+        severity: warning
+      receiver: 'warning-channel'
+      group_wait: 30s
+      repeat_interval: 2h
+
+receivers:
+  - name: 'default'
+    email_configs:
+      - to: '${ALERT_EMAIL_TO}'
+        send_resolved: true
+    webhook_configs:
+      - url: '${N8N_WEBHOOK_URL}'
+        send_resolved: true
+
+  - name: 'critical-channel'
+    email_configs:
+      - to: '${ALERT_EMAIL_TO}'
+        send_resolved: true
+        headers:
+          Subject: '[CRITICAL] PaymentPipeline Alert: {{ .GroupLabels.alertname }}'
+    webhook_configs:
+      - url: '${N8N_WEBHOOK_URL}'
+        send_resolved: true
+
+  - name: 'n8n-autonomous-resolver'
+    webhook_configs:
+      - url: '${N8N_WEBHOOK_URL}'
+        send_resolved: true
+        max_alerts: 10
+
+  - name: 'warning-channel'
+    email_configs:
+      - to: '${ALERT_EMAIL_TO}'
+        send_resolved: true
+        headers:
+          Subject: '[WARNING] PaymentPipeline: {{ .GroupLabels.alertname }}'
+
+inhibit_rules:
+  - source_match:
+      severity: critical
+    target_match:
+      severity: warning
+    target_match_re:
+      bug: '^$'
+    equal: ['service']

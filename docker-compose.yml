@@ -1,0 +1,117 @@
+version: "3.9"
+
+# PaymentPipeline — Docker Compose stack
+# Runs: FastAPI app, Prometheus, Alertmanager, Grafana
+#
+# Required env vars (copy .env.example → .env and fill in):
+#   N8N_WEBHOOK_URL   — full URL to your n8n incident-alert webhook
+#   ALERT_EMAIL_FROM  — Gmail address to send alerts from
+#   ALERT_EMAIL_TO    — Gmail address to receive alerts
+#   GMAIL_APP_PASSWORD — Gmail app password (not your login password)
+#
+# Usage:
+#   docker-compose up -d
+#   App API:       http://localhost:5000
+#   API Docs:      http://localhost:5000/docs
+#   Prometheus:    http://localhost:9090
+#   Alertmanager:  http://localhost:9093
+#   Grafana:       http://localhost:3000  (admin / admin)
+
+networks:
+  paymentpipeline:
+    driver: bridge
+
+services:
+
+  # ── FastAPI Payment Pipeline App ──────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: paymentpipeline-app
+    ports:
+      - "5000:5000"
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - APP_ENV=production
+      - SQLITE_PATH=/data/paymentpipeline.db
+    volumes:
+      - app-data:/data
+    networks:
+      - paymentpipeline
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health/live')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ── Prometheus ────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: paymentpipeline-prometheus
+    ports:
+      - "9090:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+      - "--web.enable-admin-api"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alert.rules.yml:/etc/prometheus/alert.rules.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - paymentpipeline
+    restart: unless-stopped
+    depends_on:
+      - app
+
+  # ── Alertmanager ──────────────────────────────────────────────────────────
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: paymentpipeline-alertmanager
+    ports:
+      - "9093:9093"
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+      - "--web.external-url=http://localhost:9093"
+    environment:
+      - N8N_WEBHOOK_URL=${N8N_WEBHOOK_URL}
+      - ALERT_EMAIL_FROM=${ALERT_EMAIL_FROM}
+      - ALERT_EMAIL_TO=${ALERT_EMAIL_TO}
+      - GMAIL_APP_PASSWORD=${GMAIL_APP_PASSWORD}
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    networks:
+      - paymentpipeline
+    restart: unless-stopped
+
+  # ── Grafana ───────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: paymentpipeline-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - paymentpipeline
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+volumes:
+  app-data:
+  prometheus-data:
+  alertmanager-data:
+  grafana-data:
