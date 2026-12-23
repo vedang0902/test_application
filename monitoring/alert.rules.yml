@@ -9,7 +9,7 @@ groups:
         for: 15s
         labels:
           severity: critical
-          service: paymentpipeline
+          service: payment-service
           team: platform-eng
         annotations:
           summary: "PaymentPipeline in error state"
@@ -23,7 +23,7 @@ groups:
         for: 1m
         labels:
           severity: warning
-          service: paymentpipeline
+          service: payment-service
         annotations:
           summary: "Transaction failure rate exceeds 10%"
           description: "More than 10% of transactions failing over last 2 minutes"
@@ -37,7 +37,7 @@ groups:
         for: 10s
         labels:
           severity: critical
-          service: paymentpipeline
+          service: payment-service
         annotations:
           summary: "Database connection pool exhausted"
           description: "All {{ $value }} connections in use. New payments will fail immediately."
@@ -47,7 +47,7 @@ groups:
         for: 30s
         labels:
           severity: warning
-          service: paymentpipeline
+          service: payment-service
         annotations:
           summary: "Database connection pool running low"
           description: "Only {{ $value }} connection(s) available in pool"
@@ -57,7 +57,7 @@ groups:
         for: 30s
         labels:
           severity: warning
-          service: paymentpipeline
+          service: payment-service
         annotations:
           summary: "Elevated database connection error rate"
           description: "DB connection errors at {{ $value | humanize }}/s"
@@ -67,7 +67,7 @@ groups:
         for: 1m
         labels:
           severity: warning
-          service: paymentpipeline
+          service: payment-service
         annotations:
           summary: "Slow database queries detected"
           description: "{{ $value | humanize }} slow queries/s over last 5 minutes"
@@ -81,7 +81,7 @@ groups:
         for: 0s
         labels:
           severity: critical
-          service: paymentpipeline
+          service: payment-service
           bug: "partial_commit"
         annotations:
           summary: "Partial transaction commit detected — orphaned debits created"
@@ -93,7 +93,7 @@ groups:
         for: 0s
         labels:
           severity: critical
-          service: paymentpipeline
+          service: payment-service
         annotations:
           summary: "Orphaned debits accumulating"
           description: "{{ $value }} total orphaned debits. Manual reconciliation required."
@@ -107,7 +107,7 @@ groups:
         for: 0s
         labels:
           severity: critical
-          service: paymentpipeline
+          service: payment-service
           bug: "idempotency_race"
         annotations:
           summary: "Double charge detected — idempotency race condition"
@@ -122,7 +122,7 @@ groups:
         for: 30s
         labels:
           severity: warning
-          service: paymentpipeline
+          service: payment-service
           bug: "float_drift"
         annotations:
           summary: "Reconciliation drift exceeds threshold"
@@ -133,7 +133,7 @@ groups:
         for: 15s
         labels:
           severity: critical
-          service: paymentpipeline
+          service: payment-service
         annotations:
           summary: "CRITICAL reconciliation drift — potential financial exposure"
           description: "Drift of ${{ $value | humanize }} detected. Immediate audit required."
@@ -147,7 +147,7 @@ groups:
         for: 0s
         labels:
           severity: warning
-          service: paymentpipeline
+          service: payment-service
           bug: "fraud_cascade"
         annotations:
           summary: "Fraud score cascade detected"
@@ -160,7 +160,7 @@ groups:
         for: 2m
         labels:
           severity: warning
-          service: paymentpipeline
+          service: payment-service
         annotations:
           summary: "Fraud false positive rate elevated"
           description: "{{ $value | humanizePercentage }} of fraud checks are false positives"
@@ -174,7 +174,7 @@ groups:
         for: 0s
         labels:
           severity: warning
-          service: paymentpipeline
+          service: payment-service
           bug: "webhook_retry_storm"
         annotations:
           summary: "Webhook retry storm detected"
@@ -185,7 +185,7 @@ groups:
         for: 1m
         labels:
           severity: warning
-          service: paymentpipeline
+          service: payment-service
         annotations:
           summary: "High rate of duplicate webhook processing"
           description: "{{ $value | humanize }} duplicate webhook processes/s"
@@ -199,7 +199,7 @@ groups:
         for: 0s
         labels:
           severity: critical
-          service: paymentpipeline
+          service: payment-service
           bug: "deadlock"
         annotations:
           summary: "Deadlock detected in payment processing"
@@ -214,7 +214,7 @@ groups:
         for: 0s
         labels:
           severity: warning
-          service: paymentpipeline
+          service: payment-service
           bug: "memory_leak"
         annotations:
           summary: "Transaction cache growing unbounded"
@@ -225,7 +225,7 @@ groups:
         for: 0s
         labels:
           severity: critical
-          service: paymentpipeline
+          service: payment-service
         annotations:
           summary: "Transaction cache critical — OOM risk"
           description: "Cache at {{ $value }} entries. OOM kill imminent without restart."

@@ -14,6 +14,15 @@ route:
   receiver: 'default'
 
   routes:
+    # payment-service alerts → AI resolver webhook (checked FIRST, doesn't block other routes)
+    - match:
+        service: payment-service
+      receiver: 'ai-resolver'
+      group_wait: 5s
+      group_interval: 15s
+      repeat_interval: 30m
+      continue: true
+
     # Bug-specific alerts → n8n webhook for autonomous resolution (checked FIRST)
     - match_re:
         bug: '.+'
@@ -61,6 +70,11 @@ receivers:
       - url: '${N8N_WEBHOOK_URL}'
         send_resolved: true
         max_alerts: 10
+
+  - name: 'ai-resolver'
+    webhook_configs:
+      - url: 'http://host.docker.internal:8001/webhook/alertmanager/test_tenant'
+        send_resolved: false
 
   - name: 'warning-channel'
     email_configs:
